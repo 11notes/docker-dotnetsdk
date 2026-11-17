@@ -19,6 +19,10 @@ jobs:
   update:
     if: ${{ github.event.inputs.job == 'update' }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [10, 9, 8, 7, 6]
 
     permissions:
       actions: read
@@ -31,151 +35,30 @@ jobs:
           ref: 'master'
           fetch-depth: 0
 
-      # 10.0
-      - name: get latest 10.0 version
+      - name: get latest version
         run: |
-          LATEST_VERSION=$(curl -s https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/releases-index.json | jq -r '."releases-index"[] | select(."channel-version" == "10.0") | ."latest-sdk"')
-          if [ "${LATEST_VERSION}" != "null" ]; then
-            if ! curl -kILs --fail https://hub.docker.com/v2/repositories/11notes/dotnetsdk/tags/${LATEST_VERSION}; then
-              echo "LATEST_VERSION_100=${LATEST_VERSION}" >> "${GITHUB_ENV}"
-            fi
-          fi
+          echo "LATEST_VERSION=$(curl -sSL https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/releases-index.json | jq -r '."releases-index"[] | select(."channel-version" == "${{ matrix.version }}.0") | ."latest-sdk"')" >> "${GITHUB_ENV}"
 
-      - name: call version 10.0
-        uses: benc-uk/workflow-dispatch@7a027648b88c2413826b6ddd6c76114894dc5ec4 #v1.3.1
-        if: env.LATEST_VERSION_100 != ''
+      - name: check if updated is needed
+        uses: 11notes/actions/update@v1 # v1
+        with:
+          latest: ${{ env.LATEST_VERSION }}
+
+      - name: call org.update
+        if: env.ACTIONS_UPDATE == 'true'
+        uses: benc-uk/workflow-dispatch@7a027648b88c2413826b6ddd6c76114894dc5ec4 # v1.3.1
         with:
           wait-for-completion: false
-          workflow: org.version
+          workflow: org.update.yml
           token: "${{ secrets.REPOSITORY_TOKEN }}"
-          inputs: '{ "version":"${{ env.LATEST_VERSION_100 }}" }'
+          inputs: '{ "etc":"${{ env.ACTIONS_UPDATE_BASE64JSON }}" }'
 
-      - name: update semver version 10.0
-        uses: benc-uk/workflow-dispatch@7a027648b88c2413826b6ddd6c76114894dc5ec4 #v1.3.1
-        if: env.LATEST_VERSION_100 != ''
+      - name: update semver
+        uses: benc-uk/workflow-dispatch@7a027648b88c2413826b6ddd6c76114894dc5ec4 # v1.3.1
+        if: env.ACTIONS_UPDATE == 'true'
         with:
           wait-for-completion: false
           workflow: json.latest.yml
           repo: 11notes/CICD
           token: "${{ secrets.REPOSITORY_TOKEN }}"
-          inputs: '{ "app":"dotnet10", "version":"${{ env.LATEST_VERSION_100 }}" }'
-
-
-      # 9.0
-      - name: get latest 9.0 version
-        run: |
-          LATEST_VERSION=$(curl -s https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/releases-index.json | jq -r '."releases-index"[] | select(."channel-version" == "9.0") | ."latest-sdk"')
-          if [ "${LATEST_VERSION}" != "null" ]; then
-            if ! curl -kILs --fail https://hub.docker.com/v2/repositories/11notes/dotnetsdk/tags/${LATEST_VERSION}; then
-              echo "LATEST_VERSION_90=${LATEST_VERSION}" >> "${GITHUB_ENV}"
-            fi
-          fi
-
-      - name: call version 9.0
-        uses: benc-uk/workflow-dispatch@7a027648b88c2413826b6ddd6c76114894dc5ec4 #v1.3.1
-        if: env.LATEST_VERSION_90 != ''
-        with:
-          wait-for-completion: false
-          workflow: org.version
-          token: "${{ secrets.REPOSITORY_TOKEN }}"
-          inputs: '{ "version":"${{ env.LATEST_VERSION_90 }}" }'
-
-      - name: update semver version 9.0
-        uses: benc-uk/workflow-dispatch@7a027648b88c2413826b6ddd6c76114894dc5ec4 #v1.3.1
-        if: env.LATEST_VERSION_90 != ''
-        with:
-          wait-for-completion: false
-          workflow: json.latest.yml
-          repo: 11notes/CICD
-          token: "${{ secrets.REPOSITORY_TOKEN }}"
-          inputs: '{ "app":"dotnet9", "version":"${{ env.LATEST_VERSION_90 }}" }'
-
-
-      # 8.0
-      - name: get latest 8.0 version
-        run: |
-          LATEST_VERSION=$(curl -s https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/releases-index.json | jq -r '."releases-index"[] | select(."channel-version" == "8.0") | ."latest-sdk"')
-          if [ "${LATEST_VERSION}" != "null" ]; then
-            if ! curl -kILs --fail https://hub.docker.com/v2/repositories/11notes/dotnetsdk/tags/${LATEST_VERSION}; then
-              echo "LATEST_VERSION_80=${LATEST_VERSION}" >> "${GITHUB_ENV}"
-            fi
-          fi
-
-      - name: call version 8.0
-        uses: benc-uk/workflow-dispatch@7a027648b88c2413826b6ddd6c76114894dc5ec4 #v1.3.1
-        if: env.LATEST_VERSION_80 != ''
-        with:
-          wait-for-completion: false
-          workflow: org.version
-          token: "${{ secrets.REPOSITORY_TOKEN }}"
-          inputs: '{ "version":"${{ env.LATEST_VERSION_80 }}" }'
-
-      - name: update semver version 8.0
-        uses: benc-uk/workflow-dispatch@7a027648b88c2413826b6ddd6c76114894dc5ec4 #v1.3.1
-        if: env.LATEST_VERSION_80 != ''
-        with:
-          wait-for-completion: false
-          workflow: json.latest.yml
-          repo: 11notes/CICD
-          token: "${{ secrets.REPOSITORY_TOKEN }}"
-          inputs: '{ "app":"dotnet8", "version":"${{ env.LATEST_VERSION_80 }}" }'
-
-
-      # 7.0
-      - name: get latest 7.0 version
-        run: |
-          LATEST_VERSION=$(curl -s https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/releases-index.json | jq -r '."releases-index"[] | select(."channel-version" == "7.0") | ."latest-sdk"')
-          if [ "${LATEST_VERSION}" != "null" ]; then
-            if ! curl -kILs --fail https://hub.docker.com/v2/repositories/11notes/dotnetsdk/tags/${LATEST_VERSION}; then
-              echo "LATEST_VERSION_70=${LATEST_VERSION}" >> "${GITHUB_ENV}"
-            fi
-          fi
-
-      - name: call version 7.0
-        uses: benc-uk/workflow-dispatch@7a027648b88c2413826b6ddd6c76114894dc5ec4 #v1.3.1
-        if: env.LATEST_VERSION_70 != ''
-        with:
-          wait-for-completion: false
-          workflow: org.version
-          token: "${{ secrets.REPOSITORY_TOKEN }}"
-          inputs: '{ "version":"${{ env.LATEST_VERSION_70 }}" }'
-
-      - name: update semver version 7.0
-        uses: benc-uk/workflow-dispatch@7a027648b88c2413826b6ddd6c76114894dc5ec4 #v1.3.1
-        if: env.LATEST_VERSION_70 != ''
-        with:
-          wait-for-completion: false
-          workflow: json.latest.yml
-          repo: 11notes/CICD
-          token: "${{ secrets.REPOSITORY_TOKEN }}"
-          inputs: '{ "app":"dotnet7", "version":"${{ env.LATEST_VERSION_70 }}" }'
-
-
-      # 6.0
-      - name: get latest 6.0 version
-        run: |
-          LATEST_VERSION=$(curl -s https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/releases-index.json | jq -r '."releases-index"[] | select(."channel-version" == "6.0") | ."latest-sdk"')
-          if [ "${LATEST_VERSION}" != "null" ]; then
-            if ! curl -kILs --fail https://hub.docker.com/v2/repositories/11notes/dotnetsdk/tags/${LATEST_VERSION}; then
-              echo "LATEST_VERSION_60=${LATEST_VERSION}" >> "${GITHUB_ENV}"
-            fi
-          fi
-
-      - name: call version 6.0
-        uses: benc-uk/workflow-dispatch@7a027648b88c2413826b6ddd6c76114894dc5ec4 #v1.3.1
-        if: env.LATEST_VERSION_60 != ''
-        with:
-          wait-for-completion: false
-          workflow: org.version
-          token: "${{ secrets.REPOSITORY_TOKEN }}"
-          inputs: '{ "version":"${{ env.LATEST_VERSION_60 }}" }'
-
-      - name: update semver version 6.0
-        uses: benc-uk/workflow-dispatch@7a027648b88c2413826b6ddd6c76114894dc5ec4 #v1.3.1
-        if: env.LATEST_VERSION_60 != ''
-        with:
-          wait-for-completion: false
-          workflow: json.latest.yml
-          repo: 11notes/CICD
-          token: "${{ secrets.REPOSITORY_TOKEN }}"
-          inputs: '{ "app":"dotnet6", "version":"${{ env.LATEST_VERSION_60 }}" }'
+          inputs: '{ "app":"dotnet${{ matrix.version }}", "version":"${{ env.LATEST_VERSION }}" }'
