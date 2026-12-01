@@ -37,7 +37,7 @@ jobs:
 
       - name: get latest version
         run: |
-          echo "LATEST_VERSION=$(curl -sSL https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/releases-index.json | jq -r '."releases-index"[] | select(."channel-version" == "${{ matrix.version }}.0") | ."latest-sdk"')" >> "${GITHUB_ENV}"
+          echo "LATEST_VERSION=$(curl -fsSL --retry 3 https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/releases-index.json | jq -r '."releases-index"[] | select(."channel-version" == "${{ matrix.version }}.0") | ."latest-sdk"')" >> "${GITHUB_ENV}"
 
       - name: check if updated is needed
         uses: 11notes/actions/update@v1 # v1
